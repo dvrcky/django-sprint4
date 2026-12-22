@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}404 — страница не найдена{% endblock %}
+{% block content %}
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <div class="card shadow-sm text-center">
+        <div class="card-body p-5">
+          <div class="display-1 fw-bold text-primary">404</div>
+          <h1 class="h3 mb-3">Страница не найдена</h1>
+          <p class="text-muted">
+            Страницы по адресу <code>{{ request.path }}</code> не существует.
+          </p>
+          <a class="btn btn-outline-primary rounded-pill" href="{% url 'blog:index' %}">
+            Вернуться на главную
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

@@ -7,22 +7,38 @@
         Блогикум
       </a>
       {% with request.resolver_match.view_name as view_name %}
-        <ul class="nav  nav-pills">
+        <ul class="nav nav-pills align-items-center gap-2">
           <li class="nav-item">
-            <a class="nav-link {% if view_name == 'blog:index' %} active {% endif %}" href="{% url 'blog:index' %}">
-              Лента записей
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link {% if view_name == 'pages:about' %} active {% endif %}" href="{% url 'pages:about' %}">
+            <a class="btn btn-outline-primary rounded-pill {% if view_name == 'pages:about' %}active{% endif %}" href="{% url 'pages:about' %}">
               О проекте
             </a>
           </li>
           <li class="nav-item">
-            <a class="nav-link {% if view_name == 'pages:rules' %} active {% endif %}" href="{% url 'pages:rules' %}">
-              Наши правила
+            <a class="btn btn-outline-primary rounded-pill {% if view_name == 'pages:rules' %}active{% endif %}" href="{% url 'pages:rules' %}">
+              Правила
             </a>
           </li>
+          {% if user.is_authenticated %}
+            <li class="nav-item">
+              <a class="btn btn-outline-primary rounded-pill" href="{% url 'blog:create_post' %}">Написать пост</a>
+            </li>
+            <li class="nav-item">
+              <a class="btn btn-outline-primary rounded-pill" href="{% url 'blog:profile' user.username %}">{{ user.username }}</a>
+            </li>
+            <li class="nav-item">
+              <form method="post" action="{% url 'logout' %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-primary rounded-pill">Выйти</button>
+              </form>
+            </li>
+          {% else %}
+            <li class="nav-item">
+              <a class="btn btn-outline-primary rounded-pill" href="{% url 'login' %}">Войти</a>
+            </li>
+            <li class="nav-item">
+              <a class="btn btn-outline-primary rounded-pill" href="{% url 'registration' %}">Регистрация</a>
+            </li>
+          {% endif %}
         </ul>
       {% endwith %}
     </div>
