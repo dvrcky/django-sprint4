@@ -2,43 +2,59 @@ from django.contrib import admin
 from django.contrib.auth.models import Group
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
-from .models import Category, Location, Post, User
+from .models import Category, Comment, Location, Post, User
 
 admin.site.unregister(User)
 
 
-# Можно лучше:
-# Можно рассказать студентам об админке пользователя, что
-# admin.ModelAdmin не подходит для модели User и нужно использовать
-# UserAdmin из django.contrib.auth.admin, можно импортировать его
-# как as BaseUserAdmin, тогда в ней будут возможности стандартной админки
-# пользователя + мы сможем её изменять и выводить свои поля к примеру
-# кол-во постов у пользователя.
+class PublishedActionsMixin:
+    actions = (
+        'make_published',
+        'make_unpublished',
+        'delete_selected',
+    )
+    list_per_page = 12
+
+    @admin.action(description='Опубликовать выбранные объекты')
+    def make_published(self, request, queryset):
+        queryset.update(is_published=True)
+
+    @admin.action(
+        description='Снять с публикации выбранные объекты'
+    )
+    def make_unpublished(self, request, queryset):
+        queryset.update(is_published=False)
+
+
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
     list_display = ('id', 'username', 'email', 'first_name',
                     'last_name', 'posts_count')
     search_fields = ('username', 'email')
     list_filter = ('username', 'email')
-    # Можно рассказать как указать другое поле для ссылки на объект,
-    # а не первое в list_display, а то и несколько полей, вдь это перечисление.
     list_display_links = ('username', 'id')
     fieldsets = (
         (None, {'fields': ('username', 'email', 'password')}),
         ('Личная информация', {'fields': ('first_name', 'last_name')})
     )
+    list_per_page = 12
+    actions = ('activate_users', 'deactivate_users', 'delete_selected')
 
-    # Можно лучше:
-    # Для того чтобы изменить описание можно использовать декоратор
     @admin.display(description='Постов у пользователя')
     def posts_count(self, obj):
         return obj.posts.count()
 
+    @admin.action(description='Активировать выбранных пользователей')
+    def activate_users(self, request, queryset):
+        queryset.update(is_active=True)
 
-# Можно лучше:
-# Можно рассказать о декораторе для регистрации админок.
+    @admin.action(description='Деактивировать выбранных пользователей')
+    def deactivate_users(self, request, queryset):
+        queryset.update(is_active=False)
+
+
 @admin.register(Post)
-class PostAdmin(admin.ModelAdmin):
+class PostAdmin(PublishedActionsMixin, admin.ModelAdmin):
     search_fields = ('text', )
     list_display = ('id', 'title', 'author', 'text', 'category',
                     'pub_date', 'location', 'is_published', 'created_at')
@@ -49,7 +65,7 @@ class PostAdmin(admin.ModelAdmin):
 
 
 @admin.register(Category)
-class CategoryAdmin(admin.ModelAdmin):
+class CategoryAdmin(PublishedActionsMixin, admin.ModelAdmin):
     search_fields = ('title', )
     list_display = ('pk', 'title', 'description', 'slug',
                     'is_published', 'created_at')
@@ -58,8 +74,19 @@ class CategoryAdmin(admin.ModelAdmin):
     empty_value_display = '-пусто-'
 
 
+@admin.register(Comment)
+class CommentAdmin(admin.ModelAdmin):
+    search_fields = ('text', )
+    list_display = ('id', 'author', 'post', 'text', 'created_at')
+    list_display_links = ('text', )
+    list_filter = ('created_at', )
+    empty_value_display = '-пусто-'
+    list_per_page = 12
+    actions = ('delete_selected',)
+
+
 @admin.register(Location)
-class LocationAdmin(admin.ModelAdmin):
+class LocationAdmin(PublishedActionsMixin, admin.ModelAdmin):
     search_fields = ('name', )
     list_display = ('pk', 'name', 'is_published', 'created_at')
     list_editable = ('is_published', )
@@ -67,13 +94,4 @@ class LocationAdmin(admin.ModelAdmin):
     empty_value_display = '-пусто-'
 
 
-# Можно лучше:
-# Так же можно рассказать, как убрать раздел групп, из админки,
-# нужно импортировать её и выполнить следующий код:
 admin.site.unregister(Group)
-
-# Можно лучше:
-# Можно написать полноценные классы ModelAdmin.
-
-# Надо исправить:
-# Все (Category, Location, Post) модели должны быть зарегистрированы.

@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UserCreationForm
+from django.utils import timezone
 
 from .models import Comment, Post
 
@@ -28,6 +29,24 @@ class PostForm(forms.ModelForm):
             '%Y-%m-%d %H:%M',
             '%Y-%m-%d',
         )
+
+    def clean_pub_date(self):
+        pub_date = self.cleaned_data.get('pub_date')
+        if not pub_date:
+            return timezone.now()
+        current = timezone.now().replace(second=0, microsecond=0)
+        selected = pub_date.replace(second=0, microsecond=0)
+        if selected < current:
+            if self.instance.pk and self.instance.pub_date:
+                original = self.instance.pub_date.replace(
+                    second=0, microsecond=0
+                )
+                if selected == original:
+                    return pub_date
+            raise forms.ValidationError(
+                'Дата публикации не может быть раньше текущего времени.'
+            )
+        return pub_date
 
 
 class CommentForm(forms.ModelForm):
